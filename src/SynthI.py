@@ -1104,10 +1104,11 @@ class fragmentation:
         print("WARNING! No lable were assigned to the smiles: " + productSmiles)
         return False
 
-def fragmentMolecule(smiles, SynthIfragmentor, simTh=-1):
-    mol = readMol(smiles)
+def fragmentMolecule(smiles, SynthIfragmentor, simTh=-1, preserveStereo=False):
+    mol = readMol(smiles, removeStereo=not preserveStereo)
     if mol:
-        RemoveStereochemistry(mol)
+        if not preserveStereo:
+            RemoveStereochemistry(mol)
         rule = "[O;-1;D1;$([O-]C=O):1]>>[OH;+0;D1:1]"
         cuttingRule = Reactions.ReactionFromSmarts(rule)
         products = cuttingRule.RunReactants((mol,))

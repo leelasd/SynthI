@@ -1,15 +1,14 @@
-SMILES	ID	PubChem_CID	Name
-C1CCNC(C1)C(=O)O	UAA_01	CID_849	pipecolic acid
-C1CN[C@@H]1C(=O)O	UAA_02	CID_16486	L-azetidine-2-carboxylic acid
-C1COCC(N1)C(=O)O	UAA_03	CID_3340152	3-morpholinecarboxylic acid
-C1[C@H](NCC1(F)F)C(=O)O	UAA_04	CID_15216102	4,4-difluoroproline
-CC(C)(C(=O)O)N	UAA_05	CID_6119	2-aminoisobutyric acid
-C1CC1(C(=O)O)N	UAA_06	CID_535	1-aminocyclopropanecarboxylic acid
-CC(C)(C)[C@@H](C(=O)O)N	UAA_07	CID_164608	L-tert-leucine
-C[C@@H](C(=O)O)NC	UAA_08	CID_5288725	N-methyl-L-alanine
-C1CCC(CC1)[C@@H](C(=O)O)N	UAA_09	CID_736848	L-cyclohexylglycine
-C1=CSC(=N1)CC(C(=O)O)N	UAA_10	CID_4684973	3-(2-thiazolyl)-DL-alanine
-C(CN)C(=O)O	UAA_11	CID_239	beta-alanine
-C1CC(CNC1)C(=O)O	UAA_12	CID_4498	nipecotic acid
-C1CCN[C@@H](C1)C(=O)O	UAA_13	CID_439227	L-homoproline
-C1CC(NNC1)C(=O)O	UAA_14	CID_2762538	hexahydropyridazine-3-carboxylic acid
+SMILES	ID	PubChem_CID	Name	Stereochemistry
+C1C[C@H](NNC1)C(=O)O	UAA_01	CID_1712209	(3S)-hexahydropyridazine-3-carboxylic acid	(3S) L-piperazic acid (RMC-6236 parent)
+C1CCN[C@@H](C1)C(=O)O	UAA_02	CID_439227	L-pipecolic acid	(2S) L-pipecolic acid
+C1CN[C@@H]1C(=O)O	UAA_03	CID_16486	L-azetidine-2-carboxylic acid	(2S)
+C1COC[C@H](N1)C(=O)O	UAA_04	CID_1501894	(3S)-morpholine-3-carboxylic acid	(3S)
+C1[C@H](NCC1(F)F)C(=O)O	UAA_05	CID_15216102	(2S)-4,4-difluoroproline	(2S)
+CC(C)(C(=O)O)N	UAA_06	CID_6119	2-aminoisobutyric acid	achiral
+C1CC1(C(=O)O)N	UAA_07	CID_535	1-aminocyclopropanecarboxylic acid	achiral
+CC(C)(C)[C@@H](C(=O)O)N	UAA_08	CID_164608	L-tert-leucine	(2S)
+C[C@@H](C(=O)O)NC	UAA_09	CID_5288725	N-methyl-L-alanine	(2S)
+C1CCC(CC1)[C@@H](C(=O)O)N	UAA_10	CID_736848	L-cyclohexylglycine	(2S)
+C1C[C@H](CNC1)C(=O)O	UAA_11	CID_1796510	(3R)-nipecotic acid	(3R) cyclic beta-AA
+C1C[C@@H](CNC1)C(=O)O	UAA_12	CID_6575389	(3S)-nipecotic acid	(3S) cyclic beta-AA
+C(CN)C(=O)O	UAA_13	CID_239	beta-alanine	achiral

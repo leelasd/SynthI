@@ -12,10 +12,11 @@ import datetime, os, time, random, re, resource, sys
 from multiprocessing import Process, Queue
 from collections import Counter
 
-def readMol(smiles):
+def readMol(smiles, removeStereo=True):
     try:
         targetMol = Chem.MolFromSmiles(smiles)
-        RemoveStereochemistry(targetMol)
+        if removeStereo and targetMol is not None:
+            RemoveStereochemistry(targetMol)
     except:
         if "[nH]" in smiles:
             modifiedSmiles = smiles.replace("[nH]", "n", 1)
@@ -28,12 +29,15 @@ def readMol(smiles):
             modifiedSmiles = smiles
         try:
             targetMol = Chem.MolFromSmiles(modifiedSmiles)
+            if removeStereo and targetMol is not None:
+                RemoveStereochemistry(targetMol)
         except:
             if "[nH]" in modifiedSmiles:
                 try:
                     modifiedSmiles = smiles.replace("[nH]", "n")
                     targetMol = Chem.MolFromSmiles(modifiedSmiles)
-                    RemoveStereochemistry(targetMol)
+                    if removeStereo and targetMol is not None:
+                        RemoveStereochemistry(targetMol)
                 except:
                     print(smiles + " was not processed by rdkit")
             else:
@@ -50,13 +54,15 @@ def readMol(smiles):
                 modifiedSmiles = smiles
             try:
                 targetMol = Chem.MolFromSmiles(modifiedSmiles)
-                RemoveStereochemistry(targetMol)
+                if removeStereo and targetMol is not None:
+                    RemoveStereochemistry(targetMol)
             except:
                 if "[nH]" in modifiedSmiles:
                     try:
                         modifiedSmiles = smiles.replace("[nH]", "n")
                         targetMol = Chem.MolFromSmiles(modifiedSmiles)
-                        RemoveStereochemistry(targetMol)
+                        if removeStereo and targetMol is not None:
+                            RemoveStereochemistry(targetMol)
                     except:
                         print(smiles + " was not processed by rdkit")
                 else:

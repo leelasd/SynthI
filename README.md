@@ -1,7 +1,7 @@
 # SynthI
 Open-source tool for synthons-based library design.
 
-> **New Workflow Example:** See [examples/macrocycle_enumeration/README.md](examples/macrocycle_enumeration/README.md) for a complete, reproducible **Macrocycle Core Enumeration & Chemical Space Analysis** workflow (PubChem unnatural peptides + indole-replacement BBs, orthogonal assembly + unimolecular macrolactamization, and 1,680-compound bRo5 diversity profiling demonstrated on Revolution Medicines' RAS(ON) macrocycles).
+> **New Workflow Example:** See [examples/macrocycle_enumeration/README.md](examples/macrocycle_enumeration/README.md) for a complete, reproducible **Stereodefined Macrocycle Core Enumeration & Chemical Space Analysis** workflow (chiral PubChem unnatural peptides + indole-replacement BBs, orthogonal assembly + unimolecular macrolactamization, 3D ETKDGv3 stereo validation, and 2,028-compound docking-ready bRo5 diversity profiling demonstrated on Revolution Medicines' RAS(ON) macrocycles).
 
 For the standart usage of SynthI as a comand line tool see only [Bulk BBs classification](https://github.com/Laboratoire-de-Chemoinformatique/SynthI#bulk-bbs-classification),
 [Bulk synthons generation for the large BBs library](https://github.com/Laboratoire-de-Chemoinformatique/SynthI#bulk-synthons-generation-for-the-large-bbs-library),

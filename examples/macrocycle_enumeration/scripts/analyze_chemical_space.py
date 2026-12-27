@@ -43,7 +43,7 @@ def style_axis(ax):
 
 
 def compute_macrocycle_2d_coords(mol):
-    """Generate unstrained 2D coordinates using Schrodinger CoordGen (high-precision macrocycle minimizer)."""
+    """Generate unstrained 2D coordinates using Schrodinger CoordGen (high-precision macrocycle minimizer) with wedge/dash stereo."""
     has_macrocycle = any(len(r) >= 10 for r in mol.GetRingInfo().AtomRings())
     if has_macrocycle:
         params = rdCoordGen.CoordGenParams()
@@ -56,7 +56,7 @@ def compute_macrocycle_2d_coords(mol):
         rdDepictor.Compute2DCoords(mol)
         rdDepictor.NormalizeDepiction(mol, canonicalize=1)
         rdDepictor.StraightenDepiction(mol)
-    rdMolDraw2D.PrepareMolForDrawing(mol)
+    rdMolDraw2D.PrepareMolForDrawing(mol, wedgeBonds=True)
 
 
 def render_rdkit_grid_png(smiles_list, legends, out_path: Path, mols_per_row=3, sub_img_size=(480, 360)):
@@ -83,12 +83,12 @@ def render_rdkit_grid_png(smiles_list, legends, out_path: Path, mols_per_row=3, 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run chemical space PCA/t-SNE, bRo5 profiling, and RDKit showcase generation."
+        description="Run chiral chemical space PCA/t-SNE, bRo5 profiling, and CoordGen RDKit showcase generation."
     )
     parser.add_argument(
         "--input_csv",
         type=Path,
-        default=EXAMPLE_DIR / "data" / "enumerated_1680_macrocycles.csv",
+        default=EXAMPLE_DIR / "data" / "enumerated_macrocycles_stereodefined.csv",
     )
     parser.add_argument(
         "--references",
@@ -112,8 +112,7 @@ def main():
     refs = []
     with open(args.references, "r", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
-            m = Chem.MolFromSmiles(row["canonical_smiles"])
-            Chem.RemoveStereochemistry(m)
+            m = Chem.MolFromSmiles(row["isomeric_smiles"])
             refs.append(
                 {
                     "name": row["name"],
@@ -130,7 +129,7 @@ def main():
     X_enum = np.zeros((n, 2048), dtype=np.float32)
     for i, smi in enumerate(df["smiles"]):
         m = Chem.MolFromSmiles(smi)
-        fp = AllChem.GetMorganFingerprintAsBitVect(m, 2, nBits=2048)
+        fp = AllChem.GetMorganFingerprintAsBitVect(m, 2, nBits=2048, useChirality=True)
         fps.append(fp)
         arr = np.zeros((2048,), dtype=np.float32)
         DataStructs.ConvertToNumpyArray(fp, arr)
@@ -138,7 +137,7 @@ def main():
 
     X_refs = np.zeros((len(refs), 2048), dtype=np.float32)
     for i, r in enumerate(refs):
-        fp = AllChem.GetMorganFingerprintAsBitVect(r["mol"], 2, nBits=2048)
+        fp = AllChem.GetMorganFingerprintAsBitVect(r["mol"], 2, nBits=2048, useChirality=True)
         arr = np.zeros((2048,), dtype=np.float32)
         DataStructs.ConvertToNumpyArray(fp, arr)
         X_refs[i] = arr
@@ -171,14 +170,17 @@ def main():
     ref_colors = ["#D62728", "#FF7F0E", "#9467BD", "#E377C2"]
     COL_A, COL_B = "#1F77B4", "#E67E22"
 
+    sim_col = "ChiralSim_RMC6236" if "ChiralSim_RMC6236" in df.columns else "Sim_RMC6236"
+    sim_label = "Chiral Tanimoto Similarity to RMC-6236 (Morgan r=2)" if sim_col == "ChiralSim_RMC6236" else "Tanimoto Similarity to RMC-6236 (Morgan r=2)"
+
     # Plot 1: PCA + t-SNE
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.2), layout="constrained")
     pca_off = {"RMC-6236": (8, 8), "RMC-7977": (8, -16), "RMC-6291": (-62, 10), "RMC-9805": (-68, -18)}
     tsne_off = {"RMC-6236": (8, 12), "RMC-7977": (-56, -18), "RMC-6291": (-66, 12), "RMC-9805": (8, -18)}
 
     ax = axes[0]
-    sc = ax.scatter(df["PC1"], df["PC2"], c=df["Sim_RMC6236"], cmap="viridis", s=16, alpha=0.72, edgecolors="none", rasterized=True)
-    fig.colorbar(sc, ax=ax, shrink=0.88, pad=0.02, label="Tanimoto Similarity to RMC-6236 (Morgan r=2)")
+    sc = ax.scatter(df["PC1"], df["PC2"], c=df[sim_col], cmap="viridis", s=16, alpha=0.72, edgecolors="none", rasterized=True)
+    fig.colorbar(sc, ax=ax, shrink=0.88, pad=0.02, label=sim_label)
     for rc, col in zip(refs, ref_colors):
         ax.scatter(rc["PC1"], rc["PC2"], marker="*", s=240, c=col, edgecolors="#111111", linewidths=0.9, zorder=10)
         ax.annotate(rc["name"], (rc["PC1"], rc["PC2"]), xytext=pca_off[rc["name"]], textcoords="offset points",
@@ -186,7 +188,7 @@ def main():
                     bbox=dict(boxstyle="round,pad=0.2", fc="white", ec=col, alpha=0.92))
     ax.set_xlabel(f"PC1 ({var_pc1:.1f}% variance)")
     ax.set_ylabel(f"PC2 ({var_pc2:.1f}% variance)")
-    ax.set_title(f"A. Morgan FP PCA (N = {n:,} Macrocycles)")
+    ax.set_title(f"A. Chiral Morgan FP PCA (N = {n:,} Macrocycles)")
     style_axis(ax)
 
     ax = axes[1]
@@ -255,10 +257,10 @@ def main():
     # Plot 3: Diversity & Ring-Size Distributions
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6), layout="constrained")
     bins = np.linspace(0.20, 1.00, 33)
-    axes[0].hist(track_a["Sim_RMC6236"], bins=bins, alpha=0.70, color=COL_A, label=f"Track A (med={track_a['Sim_RMC6236'].median():.2f})")
-    axes[0].hist(track_b["Sim_RMC6236"], bins=bins, alpha=0.80, color=COL_B, label=f"Track B (med={track_b['Sim_RMC6236'].median():.2f})")
+    axes[0].hist(track_a[sim_col], bins=bins, alpha=0.70, color=COL_A, label=f"Track A (med={track_a[sim_col].median():.2f})")
+    axes[0].hist(track_b[sim_col], bins=bins, alpha=0.80, color=COL_B, label=f"Track B (med={track_b[sim_col].median():.2f})")
     axes[0].axvline(internal_mean, color="#D62728", linestyle="--", linewidth=1.4, label=f"Mean Pairwise Internal Sim = {internal_mean:.2f}")
-    axes[0].set_xlabel("Tanimoto Similarity to RMC-6236 (Daraxonrasib)")
+    axes[0].set_xlabel(sim_label)
     axes[0].set_ylabel("Number of Enumerated Macrocycles")
     axes[0].set_title("A. Chemical Similarity & Diversity Continuum")
     axes[0].legend(frameon=True, fontsize=8.5)
@@ -304,18 +306,18 @@ def main():
                     break
         return picks
 
-    closest = pick_diverse(df[~df["is_exact_RMC6236"]].sort_values("Sim_RMC6236", ascending=False), 6, distinct_both=False)
-    novel = pick_diverse(df.nsmallest(max(120, int(0.15 * n)), "Sim_RMC6236").sort_values("Sim_RMC6236"), 6, distinct_both=True)
-    oral = pick_diverse(df[df["Oral_SweetSpot"]].sort_values("Sim_RMC6236", ascending=False), 6, distinct_both=True)
+    closest = pick_diverse(df[~df["is_exact_RMC6236"]].sort_values(sim_col, ascending=False), 6, distinct_both=False)
+    novel = pick_diverse(df.nsmallest(max(120, int(0.15 * n)), sim_col).sort_values(sim_col), 6, distinct_both=True)
+    oral = pick_diverse(df[df["Oral_SweetSpot"]].sort_values(sim_col, ascending=False), 6, distinct_both=True)
 
     render_rdkit_grid_png(
         [r["smiles"] for r in closest],
-        [f"{r['id']} | Sim={r['Sim_RMC6236']:.2f} | {r['MacroRing']}-ring | MW {r['MW']:.0f}" for r in closest],
+        [f"{r['id']} | Sim={r[sim_col]:.2f} | {r['MacroRing']}-ring | MW {r['MW']:.0f}" for r in closest],
         args.figures_dir / "closest_6.png",
     )
     render_rdkit_grid_png(
         [r["smiles"] for r in novel],
-        [f"{r['id']} | Sim={r['Sim_RMC6236']:.2f} | {r['MacroRing']}-ring | MW {r['MW']:.0f}" for r in novel],
+        [f"{r['id']} | Sim={r[sim_col]:.2f} | {r['MacroRing']}-ring | MW {r['MW']:.0f}" for r in novel],
         args.figures_dir / "novel_6.png",
     )
     render_rdkit_grid_png(
