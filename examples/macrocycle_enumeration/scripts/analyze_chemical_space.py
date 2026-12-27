@@ -26,7 +26,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from rdkit import Chem, DataStructs, RDLogger
-from rdkit.Chem import AllChem, Descriptors, Draw, Lipinski, rdMolDescriptors
+from rdkit.Chem import AllChem, Descriptors, Draw, Lipinski, rdCoordGen, rdDepictor, rdMolDescriptors
+from rdkit.Chem.Draw import rdMolDraw2D
 from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
 
@@ -41,15 +42,34 @@ def style_axis(ax):
     ax.grid(True, linestyle="--", alpha=0.35, linewidth=0.7)
 
 
-def render_rdkit_grid_png(smiles_list, legends, out_path: Path, mols_per_row=3, sub_img_size=(420, 300)):
+def compute_macrocycle_2d_coords(mol):
+    """Generate unstrained 2D coordinates using Schrodinger CoordGen (high-precision macrocycle minimizer)."""
+    has_macrocycle = any(len(r) >= 10 for r in mol.GetRingInfo().AtomRings())
+    if has_macrocycle:
+        params = rdCoordGen.CoordGenParams()
+        params.minimizerPrecision = params.sketcherBestPrecision  # 3.0 = highest precision macrocycle layout
+        rdCoordGen.AddCoords(mol, params)
+        rdDepictor.NormalizeDepiction(mol, canonicalize=1)
+        rdDepictor.StraightenDepiction(mol)
+    else:
+        rdDepictor.SetPreferCoordGen(True)
+        rdDepictor.Compute2DCoords(mol)
+        rdDepictor.NormalizeDepiction(mol, canonicalize=1)
+        rdDepictor.StraightenDepiction(mol)
+    rdMolDraw2D.PrepareMolForDrawing(mol)
+
+
+def render_rdkit_grid_png(smiles_list, legends, out_path: Path, mols_per_row=3, sub_img_size=(480, 360)):
     mols = []
     for smi in smiles_list:
         m = Chem.MolFromSmiles(smi)
-        AllChem.Compute2DCoords(m)
+        compute_macrocycle_2d_coords(m)
         mols.append(m)
     opts = Draw.MolDrawOptions()
-    opts.legendFontSize = 14
+    opts.legendFontSize = 15
     opts.bondLineWidth = 2.0
+    opts.padding = 0.08
+    opts.fixedBondLength = 26
     img = Draw.MolsToGridImage(
         mols,
         molsPerRow=mols_per_row,
@@ -272,6 +292,16 @@ def main():
             picks.append(row)
             if len(picks) == k:
                 break
+        if len(picks) < k and distinct_both:
+            picked_ids = {r["id"] for r in picks}
+            for _, row in sub_df.iterrows():
+                if row["id"] in picked_ids or row[by_key[1]] in seen_b:
+                    continue
+                seen_b.add(row[by_key[1]])
+                picked_ids.add(row["id"])
+                picks.append(row)
+                if len(picks) == k:
+                    break
         return picks
 
     closest = pick_diverse(df[~df["is_exact_RMC6236"]].sort_values("Sim_RMC6236", ascending=False), 6, distinct_both=False)

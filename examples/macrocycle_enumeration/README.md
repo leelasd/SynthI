@@ -206,6 +206,8 @@ Compact, low-HBD (`HBD = 1–2`), high-permeability macrocycles (`MW 521–590 D
    `UsefulFunctions.readMol()` invokes `RemoveStereochemistry()` during classification and fragmentation. For chiral peptide/macrocycle leads (where L/D stereochemistry governs Cyclophilin A binding and cis/trans amide pre-organization), re-enumerate or enforce stereocenters before 3D conformer generation (`ETKDGv3`) and docking/co-folding.
 3. **Uncommon Heterocyclic Building Blocks**:
    Cyclic hydrazino-acids such as piperazic acid (`CID 2762538`) are not yet present in `config/SMARTSLibNew.json` and return `[]` in `BBClassifier()`. Add custom SMARTS entries to `config/SMARTSLibNew.json` and `config/BB_Marks.xml` when onboarding specialized internal monomer collections.
+4. **Macrocycle 2D Depiction (`rdCoordGen` vs. Legacy `Compute2DCoords`)**:
+   RDKit's legacy 2D coordinate generator (`SetPreferCoordGen(False)`) can crush or warp fused heterocycles (indole/thiazole) inside 14–18-membered macrocycles. [`scripts/analyze_chemical_space.py`](scripts/analyze_chemical_space.py) explicitly invokes Schrödinger's **CoordGen** engine (`rdCoordGen.AddCoords(mol, params)` with `params.minimizerPrecision = params.sketcherBestPrecision`, followed by `NormalizeDepiction`, `StraightenDepiction`, and `PrepareMolForDrawing`) to produce clean, unstrained macrocycle layouts.
 
 ---
 
